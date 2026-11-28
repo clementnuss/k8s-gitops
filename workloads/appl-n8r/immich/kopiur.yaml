@@ -102,12 +102,13 @@ spec:
     enabled: true
   maintenance:
     enabled: true
-  # UI on demand: uncomment, k port-forward svc/immich-backup-kopia-ui 51515:51515,
-  # creds in secret immich-backup-kopia-ui-auth
-  server:
-    readOnly: false
-    auth:
-      generate: {}
+  # Browse with `kubectl kopiur browse`. Long-lived UI on demand only: uncomment,
+  # k port-forward svc/immich-backup-kopia-ui 51515:51515, creds in secret
+  # immich-backup-kopia-ui-auth
+  # server:
+  #   readOnly: true
+  #   auth:
+  #     generate: {}
   moverDefaults:
     # the export's files are root-owned (immich server runs as root); the
     # legacy kopia pod ran as root too — same reach, declared here
@@ -159,6 +160,14 @@ spec:
       - ".snapshot"
       - "/thumbs"
       - "/encoded-video"
+  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  verification:
+    quick:
+      schedule:
+        cron: "H 5 * * 0"
+        timezone: Europe/Zurich
+        jitter: 1h
+    verifyFilesPercent: 5
   retention:
     keepDaily: 14
     keepWeekly: 8

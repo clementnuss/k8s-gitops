@@ -29,6 +29,14 @@ spec:
             - key: app.kubernetes.io/managed-by
               operator: NotIn
               values: [kopiur]
+  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  verification:
+    quick:
+      schedule:
+        cron: "H 5 * * 0"
+        timezone: Europe/Zurich
+        jitter: 1h
+    verifyFilesPercent: 5
   retention:
     keepDaily: 14
     keepWeekly: 4
@@ -74,6 +82,14 @@ spec:
   sources:
     - pvc:
         name: navidrome-music
+  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  verification:
+    quick:
+      schedule:
+        cron: "H 5 * * 0"
+        timezone: Europe/Zurich
+        jitter: 1h
+    verifyFilesPercent: 5
   retention:
     keepDaily: 14
     keepWeekly: 8

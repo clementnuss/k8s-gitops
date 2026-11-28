@@ -25,6 +25,14 @@ spec:
   sources:
     - pvc:
         name: s3-data-backup
+  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  verification:
+    quick:
+      schedule:
+        cron: "H 5 * * 0"
+        timezone: Europe/Zurich
+        jitter: 1h
+    verifyFilesPercent: 5
   retention:
     keepDaily: 14
     keepWeekly: 8

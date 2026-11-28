@@ -32,6 +32,14 @@ spec:
           timeout: 30m
   compression:
     compressor: zstd
+  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  verification:
+    quick:
+      schedule:
+        cron: "H 5 * * 0"
+        timezone: Europe/Zurich
+        jitter: 1h
+    verifyFilesPercent: 5
   retention:
     keepHourly: 24
     keepDaily: 14
