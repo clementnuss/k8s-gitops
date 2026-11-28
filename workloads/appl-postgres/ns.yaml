@@ -3,5 +3,7 @@ apiVersion: v1
 kind: Namespace
 metadata:
   annotations:
+    # kopiur stream source (DB dump) execs into the DB pod
+    kopiur.home-operations.com/stream-exec-movers: "true"
     kustomize.toolkit.fluxcd.io/prune: disabled
   name: appl-postgres

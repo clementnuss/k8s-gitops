@@ -5,6 +5,11 @@
 | Longhorn PVCs | `kopia-main` (syno-nuss-roy) | Backblaze, syno-coeuve | `kopia-main` in `<namespace>/kopiur.yaml` |
 | NAS folders (seafile, s3, music) | `kopia-nas` (Backblaze) | syno-coeuve | `kopia-nas` in `appl-seafile/`, `appl-s3/`, `appl-n8r/kopiur.yaml` |
 | immich | `immich-backup` (Backblaze, own repo) | syno-coeuve | `appl-n8r/immich/kopiur.yaml` |
+| Postgres, MariaDB (hourly SQL dumps) | `kopia-main` | Backblaze, syno-coeuve | `appl-postgres/`, `appl-mariadb/kopiur.yaml` |
+
+Database PVCs are skipped (or not in a backed-up namespace): file copies of a
+live DB aren't reliable. The dumps use `stream` sources, which need the
+`kopiur.home-operations.com/stream-exec-movers: "true"` namespace annotation.
 
 kopiur refuses cross-namespace PVC selectors (a mover can only mount PVCs in
 its own namespace), so every namespace carries its own identical
@@ -24,18 +29,10 @@ Label it `backup.n8r.ch/skip: "true"` (bjw-s app-template: `persistence.<name>.l
 StatefulSet `volumeClaimTemplates` labels are immutable: for those, add a
 selector expression in that namespace's `kopiur.yaml` instead.
 
-## Later
+## Restoring a single database from a dump
 
-- **rustdesk** (`appl-rustdesk`): not backed up. It runs on the edge node
-  (OCI VPS, no CNI, hostNetwork only), where a regular mover pod can't run.
-  The PVC should hold the server keypair: losing it means re-keying clients.
-- **fw-laptop sync** (`appl-kopia-repl`): still a hand-written
-  `kopia repository sync-to` CronJob. Could become a kopiur
-  `RepositoryReplication` once the laptop repo is a `ClusterRepository`.
-- **Restore test**: no kopiur restore has been exercised yet.
-- **Postgres**: check the CNPG barman backup of `appl-postgres` is complete.
-- **Velero**: schedules are gone; remove `infra/velero/`, the
-  `backup.velero.io/backup-volumes` annotations, renovate rules, and the
-  `velero-planchettes` buckets.
-- **Old kopia repos**: delete the legacy immich repo (Backblaze) and the
-  paperless repos (both NASes) once kopiur history is long enough.
+Each dump is one file with every database. To replay just one:
+`mariadb --one-database <db> < mariadb.sql`; for Postgres, cut the
+`\connect <db>` section out of `postgres.sql`.
+
+Open items: see `TODO.md` at the repo root.

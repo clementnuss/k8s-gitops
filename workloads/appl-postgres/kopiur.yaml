@@ -1,0 +1,46 @@
+# kopiur: hourly pg_dumpall of postgres-cnpg -> kopia-main (replicated to
+# Backblaze + coeuve). Needs the stream-exec-movers namespace annotation.
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: postgres-dump
+  namespace: appl-postgres
+spec:
+  repository:
+    kind: ClusterRepository
+    name: kopia-main
+  credentialProjection:
+    enabled: true
+  sources:
+    - stream:
+        # raw SQL: kopia dedups unchanged parts across dumps, gzip would defeat it
+        fileName: postgres.sql
+        workloadExec:
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgres-cnpg
+              cnpg.io/instanceRole: primary
+          container: postgres
+          # local socket, peer auth as postgres: no password needed
+          command: [pg_dumpall]
+          timeout: 30m
+  compression:
+    compressor: zstd
+  retention:
+    keepHourly: 24
+    keepDaily: 14
+    keepWeekly: 8
+    keepMonthly: 12
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: postgres-dump-hourly
+  namespace: appl-postgres
+spec:
+  policyRef:
+    name: postgres-dump
+  schedule:
+    cron: "H * * * *"
+    timezone: Europe/Zurich
