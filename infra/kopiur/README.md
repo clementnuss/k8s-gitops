@@ -31,8 +31,85 @@ selector expression in that namespace's `kopiur.yaml` instead.
 
 ## Restoring a single database from a dump
 
-Each dump is one file with every database. To replay just one:
-`mariadb --one-database <db> < mariadb.sql`; for Postgres, cut the
-`\connect <db>` section out of `postgres.sql`.
+Each dump is one file holding every database. A `Restore` with a
+`streamExec` target pipes it from the repo into a client in the DB pod, which
+replays only the database you name. Not yet exercised: test it on a throwaway
+database first.
+
+1. Scale the app down, so it doesn't write mid-restore.
+2. Apply one of the `Restore`s below (edit the database name; set `asOf` to
+   just before the mistake, or drop it for the latest dump).
+3. Watch `kubectl -n <ns> get restores.kopiur.home-operations.com`, then
+   delete the `Restore` and scale the app back up.
+
+### MariaDB
+
+`--one-database` replays only that database: each table is dropped and
+recreated from the dump.
+
+```yaml
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: restore-invoiceninja-n8r
+  namespace: appl-mariadb
+spec:
+  source:
+    fromPolicy:
+      name: mariadb-dump
+      asOf: "2026-11-28T14:00:00+01:00"  # newest dump at or before; omit for latest
+  target:
+    streamExec:
+      fileName: mariadb.sql
+      workloadExec:
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: mariadb
+            k8s.mariadb.com/role: primary
+        container: mariadb
+        command:
+          - sh
+          - -ec
+          - exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" --one-database invoiceninja-n8r
+```
+
+### Postgres
+
+`pg_dumpall` has no per-database replay: the section of one database (from its
+`-- Database "<db>" dump` header to the next) recreates it with
+`CREATE DATABASE`, so drop it first:
+
+```bash
+kubectl -n appl-postgres exec postgres-cnpg-1 -c postgres -- \
+  psql -c 'DROP DATABASE goatcounter WITH (FORCE)'
+```
+
+```yaml
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: restore-goatcounter
+  namespace: appl-postgres
+spec:
+  source:
+    fromPolicy:
+      name: postgres-dump
+      asOf: "2026-11-28T14:00:00+01:00"  # newest dump at or before; omit for latest
+  target:
+    streamExec:
+      fileName: postgres.sql
+      workloadExec:
+        podSelector:
+          matchLabels:
+            cnpg.io/cluster: postgres-cnpg
+            cnpg.io/instanceRole: primary
+        container: postgres
+        command:
+          - sh
+          - -ec
+          - >-
+            awk -v db=goatcounter '/^-- Database "/ { p = ($0 == "-- Database \"" db "\" dump") } p'
+            | psql -v ON_ERROR_STOP=1 -d postgres
+```
 
 Open items: see `TODO.md` at the repo root.

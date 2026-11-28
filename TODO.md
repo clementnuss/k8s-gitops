@@ -6,8 +6,6 @@ Things to look at later. Tick and delete when done.
 
 - [ ] **Commit the Postgres dump policy**: `workloads/appl-postgres/kopiur.yaml`
       and the namespace annotation. Postgres has no backup until it lands.
-- [ ] **Drop `authentik_n8r`** (database + role, unused) once the first
-      Postgres dump has succeeded.
 - [ ] **Restore test**: start with pocket-id (small, critical, SQLite).
 - [ ] **rustdesk** (`appl-rustdesk`): not backed up. It runs on the edge node
       (OCI VPS, no CNI, hostNetwork only), where a regular mover pod can't run.
