@@ -10,9 +10,9 @@ Things to look at later. Tick and delete when done.
 - [ ] **rustdesk** (`appl-rustdesk`): not backed up. It runs on the edge node
       (OCI VPS, no CNI, hostNetwork only), where a regular mover pod can't run.
       The PVC should hold the server keypair: losing it means re-keying clients.
-- [ ] **fw-laptop sync** (`appl-kopia-repl`): still a hand-written
-      `kopia repository sync-to` CronJob. Could become a kopiur
-      `RepositoryReplication`.
+- [ ] **fw-laptop sync** (`appl-kopia-repl`): **failing since 2026-11-12**
+      (last success). Still a hand-written `kopia repository sync-to`
+      CronJob; could become a kopiur `RepositoryReplication`.
 - [ ] **pocket-id export stream** (optional): hourly `pocket-id export -p -`
       if losing up to a day of changes becomes a concern.
 - [ ] **Non-root workloads**: movers run as root because volumes mix owners.
@@ -24,22 +24,34 @@ Things to look at later. Tick and delete when done.
 - [ ] **Velero**: schedules are gone; remove `infra/velero/`, the
       `backup.velero.io/backup-volumes` annotations, the singular
       `velero.io/exclude-from-backup` labels (metrics), and renovate rules.
-- [ ] **Old backup storage**, once kopiur history is long enough:
-  - [ ] `velero-planchettes` buckets (Backblaze, Exoscale)
-  - [ ] legacy immich kopia repo (Backblaze)
-  - [ ] paperless kopia repos (syno-nuss-roy, syno-coeuve)
-  - [ ] MariaDB restic repo (Cloudflare R2 bucket `mariadb-backup`)
+- [ ] **Old backup storage**: all old backup jobs are removed. Delete these
+      once kopiur has enough history (a few weeks), or keep as a frozen
+      archive. Repo paths in OpenBao are `KOPIA_REPO_PATH` values.
+  - [ ] Backblaze `velero-planchettes` (eu-central-003): Velero
+  - [ ] Exoscale `velero-planchettes` (ch-dk-2): Velero
+  - [ ] Backblaze `immich-backup-planchettes`: legacy immich kopia repo,
+        prefix from `k8s/appl-n8r/immich/kopia`. Check nothing else lives in
+        that bucket; kopiur uses `kopia-planchettes`.
+  - [ ] syno-coeuve: legacy immich kopia repo (old `immich-backup-coeuve`
+        job, same path `k8s/appl-n8r/immich/kopia`), if still there
+  - [ ] syno-nuss-roy + syno-coeuve: paperless kopia repos, path from
+        `k8s/appl-n8r/paperless-ngx/kopia`
+  - [ ] syno-nuss-roy + syno-coeuve: OpenBao raft repos, path `openbao-backup`
+  - [ ] Cloudflare R2 `mariadb-backup`: MariaDB restic repo
+- [ ] **Unused OpenBao KV paths**, after the storage above is gone:
+      `k8s/appl-n8r/immich/kopia`, `k8s/appl-n8r/paperless-ngx/kopia`,
+      `k8s/appl-openbao/kopia`, `k8s/appl-mariadb/restic-credentials`,
+      `k8s/appl-mariadb/mariadb-backup-credentials`, `k8s/velero/*` (with
+      Velero), and the `backup` key in `k8s/appl-mariadb/mariadb-passwords`.
+      Keep `k8s/appl-kopia-repl/*`: kopiur and the fw-laptop sync use them.
 - [ ] **`seafile-shared` PVC**: frozen pre-migration copy, delete once the
       seafile NFS setup is confirmed.
 
 ## OpenBao
 
-- [ ] **Apply the iac change** (`iac/openbao`: `tofu apply`): binds the
-      `bao-snapshot` role to SA `openbao`, which the kopiur raft-snapshot
-      stream (`infra/appl-openbao/kopiur.yaml`) needs to log in.
-- [ ] **Remove the legacy snapshot CronJob** (`snapshot-cronjob.yaml`, its
-      ExternalSecrets and SA) once the kopiur stream has a few days of history.
-      Keep or delete its NAS repos (`k8s/appl-openbao/kopia`).
+- [ ] **Apply the iac change** (`iac/openbao`: `tofu apply`): the
+      `bao-snapshot` role now only binds SA `openbao` (SA `bao-snapshot` was
+      removed with the legacy CronJob).
 - [ ] **DR secrets outside the cluster**: Bitwarden must hold `kopia-main`'s
       password (`k8s/appl-kopiur/kopia`) and the NAS/Backblaze creds, or
       OpenBao can't be restored from its own backup.

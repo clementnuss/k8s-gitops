@@ -302,20 +302,16 @@ For finer-grained access, create a separate role with a restricted policy
 OpenBao uses raft (integrated) storage, which enables app-consistent
 snapshots via `bao operator raft snapshot save`.
 
-### Layers
+### How
 
-1. **Raft snapshots → kopiur → `kopia-main` (app-consistent)**, hourly
-   (`kopiur.yaml`). A kopiur `stream` source execs into `openbao-0`, logs
-   in with the pod's own SA token (Kubernetes auth role `bao-snapshot`:
-   read on `sys/storage/raft/snapshot`, 5 min tokens) and streams
-   `bao operator raft snapshot save /dev/stdout` into the repo, which is
-   replicated to Backblaze and syno-coeuve. The role is managed in
-   [`iac`](https://github.com/clementnuss/iac) -> `openbao/main.tf`
-   (`tofu apply` after changes).
-
-2. **Legacy CronJob** (`snapshot-cronjob.yaml`): same snapshot, kopia to both
-   NAS in a separate repo (`k8s/appl-openbao/kopia`). To be removed once the
-   kopiur backups have a few days of history (see `TODO.md`).
+**Raft snapshots → kopiur → `kopia-main` (app-consistent)**, hourly
+(`kopiur.yaml`). A kopiur `stream` source execs into `openbao-0`, logs
+in with the pod's own SA token (Kubernetes auth role `bao-snapshot`:
+read on `sys/storage/raft/snapshot`, 5 min tokens) and streams
+`bao operator raft snapshot save /dev/stdout` into the repo, which is
+replicated to Backblaze and syno-coeuve. The role is managed in
+[`iac`](https://github.com/clementnuss/iac) -> `openbao/main.tf`
+(`tofu apply` after changes).
 
 **Disaster recovery depends on secrets stored in OpenBao**: `kopia-main`'s
 password (`k8s/appl-kopiur/kopia`) and the NAS/Backblaze creds. Keep copies
