@@ -1,0 +1,51 @@
+# kopiur: hourly mariadb-dump of all databases -> kopia-main (replicated to
+# Backblaze + coeuve). Needs the stream-exec-movers namespace annotation.
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: mariadb-dump
+  namespace: appl-mariadb
+spec:
+  repository:
+    kind: ClusterRepository
+    name: kopia-main
+  credentialProjection:
+    enabled: true
+  sources:
+    - stream:
+        # raw SQL: kopia dedups unchanged parts across dumps, gzip would defeat it
+        fileName: mariadb.sql
+        workloadExec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mariadb
+              k8s.mariadb.com/role: primary
+          container: mariadb
+          # password from the container env, never inline it (copied into the mover spec)
+          command:
+            - sh
+            - -ec
+            - >-
+              exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD"
+              --all-databases --single-transaction --routines --events
+          timeout: 30m
+  compression:
+    compressor: zstd
+  retention:
+    keepHourly: 24
+    keepDaily: 14
+    keepWeekly: 8
+    keepMonthly: 12
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: mariadb-dump-hourly
+  namespace: appl-mariadb
+spec:
+  policyRef:
+    name: mariadb-dump
+  schedule:
+    cron: "H * * * *"
+    timezone: Europe/Zurich
