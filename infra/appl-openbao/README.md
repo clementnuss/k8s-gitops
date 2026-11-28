@@ -304,47 +304,23 @@ snapshots via `bao operator raft snapshot save`.
 
 ### Layers
 
-1. **Raft snapshots → Kopia → Synology NAS (app-consistent)** — a CronJob
-   (`snapshot-cronjob.yaml`) runs hourly:
-   - **initContainer** (`openbao:2.6.1`): takes a raft snapshot via the
-     OpenBao API, authenticating with Kubernetes auth (role `bao-snapshot`)
-   - **container `kopia-coeuve`**: backs up the snapshot file to
-     syno-coeuve over WebDAV using Kopia
-   - **container `kopia-nuss-roy`**: backs up the same snapshot to
-     syno-nuss-roy over WebDAV (runs in parallel)
+1. **Raft snapshots → kopiur → `kopia-main` (app-consistent)**, hourly
+   (`kopiur.yaml`). A kopiur `stream` source execs into `openbao-0`, logs
+   in with the pod's own SA token (Kubernetes auth role `bao-snapshot`:
+   read on `sys/storage/raft/snapshot`, 5 min tokens) and streams
+   `bao operator raft snapshot save /dev/stdout` into the repo, which is
+   replicated to Backblaze and syno-coeuve. The role is managed in
+   [`iac`](https://github.com/clementnuss/iac) -> `openbao/main.tf`
+   (`tofu apply` after changes).
 
-   Both NAS use the same Kopia repo path + password
-   (`k8s/appl-openbao/kopia`), only the WebDAV endpoint creds differ
-   (shared from `k8s/appl-kopia-repl/webdav-syno-*`).
+2. **Legacy CronJob** (`snapshot-cronjob.yaml`): same snapshot, kopia to both
+   NAS in a separate repo (`k8s/appl-openbao/kopia`). To be removed once the
+   kopiur backups have a few days of history (see `TODO.md`).
 
-   The snapshot policy + role are configured in the OpenBao TF config at
-   [`iac`](https://github.com/clementnuss/iac) -> `openbao/main.tf`.
-
-2. **Longhorn PVC snapshots (crash-consistent)** — the 10Gi PVC on
-   `longhorn-3-replicas` is snapshotted by Longhorn's recurring jobs.
-
-3. **Velero CSI snapshots** — Velero's daily backup includes the
-   `appl-openbao` namespace.
-
-### One-time setup
-
-1. Apply the snapshot policy + role (via the OpenBao TF config):
-   ```bash
-   cd ~/git/github.com/clementnuss/iac/openbao
-   tofu apply
-   ```
-2. Ensure the Kopia repo path + password are stored in OpenBao:
-   ```bash
-   BAO_ADDR=https://openbao.n8r.ch bao kv get secret/k8s/appl-openbao/kopia
-   # Should have: KOPIA_REPO_PATH, KOPIA_PASSWORD
-   ```
-3. Ensure the WebDAV creds for both NAS exist (shared paths):
-   ```bash
-   bao kv get secret/k8s/appl-kopia-repl/webdav-syno-coeuve
-   bao kv get secret/k8s/appl-kopia-repl/webdav-syno-nuss-roy
-   # Should have: KOPIA_WEBDAV_URL, KOPIA_WEBDAV_USER, KOPIA_WEBDAV_PASS
-   ```
-4. Flux will pick up the CronJob from `infra/appl-openbao/snapshot-cronjob.yaml`.
+**Disaster recovery depends on secrets stored in OpenBao**: `kopia-main`'s
+password (`k8s/appl-kopiur/kopia`) and the NAS/Backblaze creds. Keep copies
+in Bitwarden, or a lost OpenBao can't be restored from its own backup. The
+snapshot also needs the original unseal key to be unsealed after restore.
 
 ### Manual snapshot
 
@@ -356,12 +332,18 @@ bao operator raft snapshot save openbao-$(date +%Y%m%d-%H%M).snap
 
 ### Restore from snapshot
 
+Restore needs a running, unsealed server and a root token (the
+`bao-snapshot` role can only read). Not yet exercised.
+
 ```bash
-# Stop OpenBao, restore the snapshot, restart.
-kubectl scale sts openbao -n appl-openbao --replicas=0
-# Port-forward or exec to restore:
-kubectl exec -n appl-openbao openbao-0 -- bao operator raft snapshot restore /bao-snapshots/latest.snap
-kubectl scale sts openbao -n appl-openbao --replicas=1
+# 1. Get openbao.snap out of kopia-main: `kubectl kopiur browse`, or plain
+#    kopia CLI against the NAS/Backblaze repo if the cluster is gone.
+# 2. Port-forward to bypass the ingress/oauth2-proxy, use the root token.
+kubectl -n appl-openbao port-forward pod/openbao-0 8200:8200 &
+export BAO_ADDR=http://127.0.0.1:8200 BAO_TOKEN=<root token from Bitwarden>
+bao operator raft snapshot restore -force openbao.snap
+# 3. The server seals itself if the snapshot's keyring differs: unseal with
+#    the original key (the postStart hook does this on the next restart).
 ```
 
 ### Migration from file to raft storage

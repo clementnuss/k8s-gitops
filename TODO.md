@@ -34,13 +34,22 @@ Things to look at later. Tick and delete when done.
 
 ## OpenBao
 
+- [ ] **Apply the iac change** (`iac/openbao`: `tofu apply`): binds the
+      `bao-snapshot` role to SA `openbao`, which the kopiur raft-snapshot
+      stream (`infra/appl-openbao/kopiur.yaml`) needs to log in.
+- [ ] **Remove the legacy snapshot CronJob** (`snapshot-cronjob.yaml`, its
+      ExternalSecrets and SA) once the kopiur stream has a few days of history.
+      Keep or delete its NAS repos (`k8s/appl-openbao/kopia`).
+- [ ] **DR secrets outside the cluster**: Bitwarden must hold `kopia-main`'s
+      password (`k8s/appl-kopiur/kopia`) and the NAS/Backblaze creds, or
+      OpenBao can't be restored from its own backup.
 - [ ] **Check root token validity**: `bao token lookup` with it; a root token
       from `bao operator init` normally shows `ttl 0s` / no `expire_time`
       (never expires, unless revoked).
-- [ ] **Unseal key**: Shamir 1-of-1, no auto-unseal, so every openbao-0
-      restart needs a manual unseal. Shares don't expire, they only change on
-      `bao operator rekey`. Make sure it's stored somewhere that doesn't
-      depend on the cluster.
-- [ ] **Break-glass path**: logging into OpenBao must not require pocket-id
+- [ ] **Unseal key**: 1-of-1 Shamir, auto-unsealed by a `postStart` hook from
+      the in-cluster Secret `openbao-unseal-key`. Shares don't expire, they
+      only change on `bao operator rotate`. Check Bitwarden has the current one.
+- [ ] **Break-glass path**: port-forward + root token bypasses the
+      ingress/oauth2-proxy and Dex. Check it works without pocket-id
       (pocket-id's `ENCRYPTION_KEY` lives in OpenBao: restoring one needs the
       other).

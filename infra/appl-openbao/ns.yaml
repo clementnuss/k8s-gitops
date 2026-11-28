@@ -1,4 +1,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
+  annotations:
+    # kopiur stream source (raft snapshot) execs into openbao-0
+    kopiur.home-operations.com/stream-exec-movers: "true"
   name: appl-openbao

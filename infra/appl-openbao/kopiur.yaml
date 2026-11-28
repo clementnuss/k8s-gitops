@@ -1,0 +1,63 @@
+# kopiur: hourly raft snapshot of OpenBao -> kopia-main (replicated to
+# Backblaze + coeuve). Execs into openbao-0, logs in with the pod's SA via the
+# bao-snapshot role (iac openbao/main.tf: read on sys/storage/raft/snapshot,
+# 5 min tokens) and streams the snapshot to stdout.
+#
+# DR: kopia-main's password and the NAS/Backblaze creds live in OpenBao. Keep
+# copies outside the cluster, or this backup can't be read when it's needed.
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: openbao-raft
+  namespace: appl-openbao
+spec:
+  repository:
+    kind: ClusterRepository
+    name: kopia-main
+  credentialProjection:
+    enabled: true
+  sources:
+    - stream:
+        fileName: openbao.snap
+        workloadExec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: openbao
+              component: server
+          container: openbao
+          # separate assignment: `export X=$(cmd)` would hide a failed login from -e
+          command:
+            - sh
+            - -ec
+            - >-
+              BAO_TOKEN=$(bao write -field=token auth/kubernetes/login role=bao-snapshot
+              jwt="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)");
+              export BAO_TOKEN;
+              exec bao operator raft snapshot save /dev/stdout
+          timeout: 5m
+  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  verification:
+    quick:
+      schedule:
+        cron: "H 5 * * 0"
+        timezone: Europe/Zurich
+        jitter: 1h
+    verifyFilesPercent: 5
+  retention:
+    keepHourly: 24
+    keepDaily: 14
+    keepWeekly: 8
+    keepMonthly: 12
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: openbao-raft-hourly
+  namespace: appl-openbao
+spec:
+  policyRef:
+    name: openbao-raft
+  schedule:
+    cron: "H * * * *"
+    timezone: Europe/Zurich
