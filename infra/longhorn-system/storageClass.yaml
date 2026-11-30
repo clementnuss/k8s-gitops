@@ -27,3 +27,18 @@ parameters:
   numberOfReplicas: "3"
   fromBackup: ""
   fsType: "ext4"
+---
+# kopiur caches: disposable, so 1 replica and Delete (Retain leaked every
+# per-run verification/replication cache volume)
+kind: StorageClass
+apiVersion: storage.k8s.io/v1
+metadata:
+  name: longhorn-cache
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+parameters:
+  dataLocality: "best-effort"
+  numberOfReplicas: "1"
+  fsType: "ext4"

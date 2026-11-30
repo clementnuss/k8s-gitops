@@ -29,6 +29,25 @@ Label it `backup.n8r.ch/skip: "true"` (bjw-s app-template: `persistence.<name>.l
 StatefulSet `volumeClaimTemplates` labels are immutable: for those, add a
 selector expression in that namespace's `kopiur.yaml` instead.
 
+## Browsing a whole repository from the laptop
+
+`kubectl kopiur browse` opens one snapshot. To see every policy's snapshots,
+use [`kopia.sh`](kopia.sh): a read-only local kopia, one config per repo in
+`~/.local/state/kopiur/` (the laptop's own kopia repo is untouched). The first
+connect reads the backend from the live kopiur objects and the secrets from
+OpenBao (`bao login` first); after that it works without the cluster.
+
+```sh
+infra/kopiur/kopia.sh                                   # list repos and replications
+infra/kopiur/kopia.sh kopia-main                        # snapshot list --all
+infra/kopiur/kopia.sh kopia-main mount all ~/mnt/kopia-main
+infra/kopiur/kopia.sh kopia-nas server start --ui --readonly --insecure --without-password
+infra/kopiur/kopia.sh kopia-main-to-backblaze           # the replica, if the NAS is down
+```
+
+Connecting for the first time with the cluster down needs the secrets from
+Bitwarden instead (see the DR item in `TODO.md`).
+
 ## Restoring a single database from a dump
 
 Each dump is one file holding every database. A `Restore` with a

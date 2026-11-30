@@ -17,10 +17,6 @@ spec:
       runAsUser: 0
       runAsNonRoot: false
     privilegedMode: true
-    cache:
-      mode: Persistent
-      capacity: 2Gi
-      storageClassName: longhorn-2-replicas
   copyMethod: Direct
   sources:
     - pvc:

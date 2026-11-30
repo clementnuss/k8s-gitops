@@ -116,10 +116,10 @@ spec:
       runAsUser: 0
       runAsNonRoot: false
     cache:
-      # full maintenance on a ~100GiB repo needs several GiB of scratch
-      # (index compaction, logs) — 1Gi filled up
-      capacity: 5Gi
-      storageClassName: longhorn-2-replicas
+      # ~100GiB repo: full maintenance and verification overshoot kopia's soft
+      # cache budgets, 5Gi filled up. Disposable class: per-run caches are GC'd.
+      capacity: 20Gi
+      storageClassName: longhorn-cache
       mode: Persistent
     resources:
       requests:

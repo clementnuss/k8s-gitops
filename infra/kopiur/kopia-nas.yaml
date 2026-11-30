@@ -31,6 +31,14 @@ spec:
     allowed: true
   maintenance:
     enabled: true
+  moverDefaults:
+    # every mover of this repo. Persistent keeps backups warm (cold = full
+    # re-read of the NFS share); verify/replication always get a per-run
+    # volume, hence the disposable class. Uses ~0.1Gi; 2Gi verify caches filled.
+    cache:
+      mode: Persistent
+      capacity: 5Gi
+      storageClassName: longhorn-cache
 ---
 apiVersion: kopiur.home-operations.com/v1alpha1
 kind: RepositoryReplication

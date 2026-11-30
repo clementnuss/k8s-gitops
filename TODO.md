@@ -13,11 +13,34 @@ Things to look at later. Tick and delete when done.
 - [ ] **fw-laptop sync** (`appl-kopia-repl`): **failing since 2026-11-12**
       (last success). Still a hand-written `kopia repository sync-to`
       CronJob; could become a kopiur `RepositoryReplication`.
+- [ ] **Replicas only grow**: `RepositoryReplication` syncs additively (no
+      `sync.deleteExtra`), so blobs pruned by source maintenance stay on
+      Backblaze/coeuve forever. `deleteExtra: true` makes exact mirrors, but
+      a deletion or corruption at the source then reaches the replicas on
+      the next sync. Decide once replica size matters.
 - [ ] **pocket-id export stream** (optional): hourly `pocket-id export -p -`
       if losing up to a day of changes becomes a concern.
 - [ ] **Non-root workloads**: movers run as root because volumes mix owners.
       Moving apps to non-root (paperless, pocket-id, vmstorage first) would
       allow non-root movers (`inheritSecurityContextFrom.pvcConsumer`).
+
+## Storage (Longhorn)
+
+- [ ] **Drop 3-replica volumes**: patch the 10 live `longhorn-3-replicas`
+      volumes to 2 (`kubectl -n longhorn-system patch volumes.longhorn.io <pv>
+      --type merge -p '{"spec":{"numberOfReplicas":2}}'`, online). Then point
+      CNPG/MariaDB manifests at `longhorn-2-replicas`; openbao, vmstorage, emqx,
+      invoiceninja-public keep the name (immutable StatefulSet/Helm PVC
+      fields). Delete the class once nothing references it.
+- [ ] **Released app-data PVs** (Retain): `appl-rustdesk/rustdesk`,
+      `appl-forgejo/gitea-shared-storage`, `appl-bandito/bandito-data`. Likely
+      copies from recreated PVCs: inspect, then delete PV + Longhorn volume.
+- [ ] **Persistent kopiur caches** (`kopiur-cache-immich-backup`, 3×
+      `kopiur-cache-kopia-nas`) stay on `longhorn-2-replicas`: a reset would
+      move them to `longhorn-cache` (1 replica) but costs one cold run (~14 min
+      for immich). Optional; a reset leaves a Released PV (Retain) to delete.
+- [ ] **Velero VolumeSnapshots** left in `velero` and app namespaces (18:0x,
+      Jun–Nov): delete with the Velero removal.
 
 ## Cleanup
 
