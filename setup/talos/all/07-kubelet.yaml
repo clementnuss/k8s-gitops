@@ -3,3 +3,7 @@ apiVersion: v1alpha1
 kind: KubeletConfig
 config:
     serverTLSBootstrap: true
+    # prune images before Longhorn's 25% minimal-available kicks in (defaults
+    # 85/80 left nodes at ~78%: Longhorn DiskPressure, kubelet idle)
+    imageGCHighThresholdPercent: 60
+    imageGCLowThresholdPercent: 50
