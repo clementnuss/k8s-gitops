@@ -117,6 +117,3 @@ spec:
         accessMode: ReadWriteOnce
         globalMounts:
           - path: /home/goatcounter/goatcounter-data
-
-    podAnnotations:
-      backup.velero.io/backup-volumes: data

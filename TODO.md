@@ -39,14 +39,12 @@ Things to look at later. Tick and delete when done.
       `kopiur-cache-kopia-nas`) stay on `longhorn-2-replicas`: a reset would
       move them to `longhorn-cache` (1 replica) but costs one cold run (~14 min
       for immich). Optional; a reset leaves a Released PV (Retain) to delete.
-- [ ] **Velero VolumeSnapshots** left in `velero` and app namespaces (18:0x,
-      Jun–Nov): delete with the Velero removal.
 
 ## Cleanup
 
-- [ ] **Velero**: schedules are gone; remove `infra/velero/`, the
-      `backup.velero.io/backup-volumes` annotations, the singular
-      `velero.io/exclude-from-backup` labels (metrics), and renovate rules.
+- [ ] **Velero CRDs**: once Flux has pruned the `velero` namespace and
+      HelmRelease, `kubectl get crd -o name | grep velero.io | xargs kubectl
+      delete` (installed by the chart's CRD job, so Helm leaves them).
 - [ ] **Old backup storage**: all old backup jobs are removed. Delete these
       once kopiur has enough history (a few weeks), or keep as a frozen
       archive. Repo paths in OpenBao are `KOPIA_REPO_PATH` values.

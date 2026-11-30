@@ -82,9 +82,6 @@ spec:
         enabled: true
         existingClaim: home-assistant-config
 
-    podAnnotations:
-      backup.velero.io/backup-volumes: config
-
     resources:
       limits:
         memory: 1500Mi

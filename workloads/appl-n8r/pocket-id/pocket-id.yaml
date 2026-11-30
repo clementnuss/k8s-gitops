@@ -82,6 +82,3 @@ spec:
         accessMode: ReadWriteOnce
         globalMounts:
           - path: /app/data
-
-    podAnnotations:
-      backup.velero.io/backup-volumes: data

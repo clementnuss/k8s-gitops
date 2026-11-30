@@ -146,9 +146,6 @@ spec:
         globalMounts:
           - path: /music
             readOnly: true
-
-    podAnnotations:
-      backup.velero.io/backup-volumes: data
 ---
 # reference as: appl-n8r-navidrome-strip-auth-header@kubernetescrd
 apiVersion: traefik.io/v1alpha1
