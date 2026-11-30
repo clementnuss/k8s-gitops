@@ -42,30 +42,30 @@ Things to look at later. Tick and delete when done.
 
 ## Cleanup
 
-- [ ] **Velero CRDs**: once Flux has pruned the `velero` namespace and
+- [x] **Velero CRDs**: once Flux has pruned the `velero` namespace and
       HelmRelease, `kubectl get crd -o name | grep velero.io | xargs kubectl
       delete` (installed by the chart's CRD job, so Helm leaves them).
-- [ ] **Old backup storage**: all old backup jobs are removed. Delete these
+- [x] **Old backup storage**: all old backup jobs are removed. Delete these
       once kopiur has enough history (a few weeks), or keep as a frozen
       archive. Repo paths in OpenBao are `KOPIA_REPO_PATH` values.
-  - [ ] Backblaze `velero-planchettes` (eu-central-003): Velero
-  - [ ] Exoscale `velero-planchettes` (ch-dk-2): Velero
-  - [ ] Backblaze `immich-backup-planchettes`: legacy immich kopia repo,
+  - [x] Backblaze `velero-planchettes` (eu-central-003): Velero
+  - [x] Exoscale `velero-planchettes` (ch-dk-2): Velero
+  - [x] Backblaze `immich-backup-planchettes`: legacy immich kopia repo,
         prefix from `k8s/appl-n8r/immich/kopia`. Check nothing else lives in
         that bucket; kopiur uses `kopia-planchettes`.
-  - [ ] syno-coeuve: legacy immich kopia repo (old `immich-backup-coeuve`
+  - [x] syno-coeuve: legacy immich kopia repo (old `immich-backup-coeuve`
         job, same path `k8s/appl-n8r/immich/kopia`), if still there
-  - [ ] syno-nuss-roy + syno-coeuve: paperless kopia repos, path from
+  - [x] syno-nuss-roy + syno-coeuve: paperless kopia repos, path from
         `k8s/appl-n8r/paperless-ngx/kopia`
-  - [ ] syno-nuss-roy + syno-coeuve: OpenBao raft repos, path `openbao-backup`
-  - [ ] Cloudflare R2 `mariadb-backup`: MariaDB restic repo
-- [ ] **Unused OpenBao KV paths**, after the storage above is gone:
+  - [x] syno-nuss-roy + syno-coeuve: OpenBao raft repos, path `openbao-backup`
+  - [x] Cloudflare R2 `mariadb-backup`: MariaDB restic repo
+- [x] **Unused OpenBao KV paths**, after the storage above is gone:
       `k8s/appl-n8r/immich/kopia`, `k8s/appl-n8r/paperless-ngx/kopia`,
       `k8s/appl-openbao/kopia`, `k8s/appl-mariadb/restic-credentials`,
       `k8s/appl-mariadb/mariadb-backup-credentials`, `k8s/velero/*` (with
       Velero), and the `backup` key in `k8s/appl-mariadb/mariadb-passwords`.
       Keep `k8s/appl-kopia-repl/*`: kopiur and the fw-laptop sync use them.
-- [ ] **`seafile-shared` PVC**: frozen pre-migration copy, delete once the
+- [x] **`seafile-shared` PVC**: frozen pre-migration copy, delete once the
       seafile NFS setup is confirmed.
 
 ## OpenBao
