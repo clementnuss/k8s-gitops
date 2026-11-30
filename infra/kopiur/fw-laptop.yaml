@@ -1,0 +1,61 @@
+# fw-laptop: the laptop's own kopia repo (written by the laptop, not by
+# kopiur) on syno-nuss-roy, replicated to syno-coeuve. kopiur only reads it:
+# the laptop owns maintenance.
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kopiur-fw-laptop-password
+  namespace: appl-kopiur
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao
+    kind: ClusterSecretStore
+  target:
+    name: kopiur-fw-laptop-password
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: k8s/appl-kopia-repl/fw-laptop
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Repository
+metadata:
+  name: fw-laptop
+  namespace: appl-kopiur
+spec:
+  mode: ReadOnly
+  backend:
+    webDav:
+      url: https://syno-nuss-roy.n8r.ch:5006/backup/kopia-fw13-cjmn
+      auth:
+        secretRef:
+          name: kopiur-webdav-nuss-roy
+  encryption:
+    passwordSecretRef:
+      name: kopiur-fw-laptop-password
+      key: KOPIA_PASSWORD
+  maintenance:
+    enabled: false
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: RepositoryReplication
+metadata:
+  name: fw-laptop-to-coeuve
+  namespace: appl-kopiur
+spec:
+  sourceRef:
+    name: fw-laptop
+  destination:
+    webDav:
+      # the replica the old appl-kopia-repl CronJob filled
+      url: https://syno-coeuve.n8r.ch:5006/backup/kopia-fw13-cjmn
+      auth:
+        secretRef:
+          name: kopiur-webdav-coeuve
+  schedule:
+    cron: "0 2 * * *"
+    jitter: 1h
+  sync:
+    parallel: 8

@@ -6,6 +6,7 @@
 | NAS folders (seafile, s3, music) | `kopia-nas` (Backblaze) | syno-coeuve | `kopia-nas` in `appl-seafile/`, `appl-s3/`, `appl-n8r/kopiur.yaml` |
 | immich | `immich-backup` (Backblaze, own repo) | syno-coeuve | `appl-n8r/immich/kopiur.yaml` |
 | Postgres, MariaDB (hourly SQL dumps) | `kopia-main` | Backblaze, syno-coeuve | `appl-postgres/`, `appl-mariadb/kopiur.yaml` |
+| fw-laptop (the laptop's own kopia repo) | `fw-laptop` (syno-nuss-roy, read-only) | syno-coeuve | `fw-laptop.yaml` |
 
 Database PVCs are skipped (or not in a backed-up namespace): file copies of a
 live DB aren't reliable. The dumps use `stream` sources, which need the
@@ -130,5 +131,19 @@ spec:
             awk -v db=goatcounter '/^-- Database "/ { p = ($0 == "-- Database \"" db "\" dump") } p'
             | psql -v ON_ERROR_STOP=1 -d postgres
 ```
+
+## Synology WebDAV gotchas
+
+- **409 Conflict**: the parent folder of a new repo or replica must exist.
+  Create it in File Station first.
+- **500 on every write**: the `DavLockDB` directory is root-only, but httpd
+  workers also run as the WebDAV user. The fix may not survive a DSM or
+  package update:
+  ```sh
+  sudo chmod 777 /var/packages/WebDAVServer/target/var/run/httpd/
+  sudo chmod 666 /var/packages/WebDAVServer/target/var/run/httpd/DavLock.*
+  sudo synopkg restart WebDAVServer
+  ```
+  Sudden 500s after it worked: restart WebDAV Server first.
 
 Open items: see `TODO.md` at the repo root.

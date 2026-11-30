@@ -10,9 +10,6 @@ Things to look at later. Tick and delete when done.
 - [ ] **rustdesk** (`appl-rustdesk`): not backed up. It runs on the edge node
       (OCI VPS, no CNI, hostNetwork only), where a regular mover pod can't run.
       The PVC should hold the server keypair: losing it means re-keying clients.
-- [ ] **fw-laptop sync** (`appl-kopia-repl`): **failing since 2026-11-12**
-      (last success). Still a hand-written `kopia repository sync-to`
-      CronJob; could become a kopiur `RepositoryReplication`.
 - [ ] **Replicas only grow**: `RepositoryReplication` syncs additively (no
       `sync.deleteExtra`), so blobs pruned by source maintenance stay on
       Backblaze/coeuve forever. `deleteExtra: true` makes exact mirrors, but
@@ -64,7 +61,7 @@ Things to look at later. Tick and delete when done.
       `k8s/appl-openbao/kopia`, `k8s/appl-mariadb/restic-credentials`,
       `k8s/appl-mariadb/mariadb-backup-credentials`, `k8s/velero/*` (with
       Velero), and the `backup` key in `k8s/appl-mariadb/mariadb-passwords`.
-      Keep `k8s/appl-kopia-repl/*`: kopiur and the fw-laptop sync use them.
+      Keep `k8s/appl-kopia-repl/*`: kopiur uses them.
 - [x] **`seafile-shared` PVC**: frozen pre-migration copy, delete once the
       seafile NFS setup is confirmed.
 
