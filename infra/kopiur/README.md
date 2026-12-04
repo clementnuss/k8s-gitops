@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Longhorn PVCs | `kopia-main` (syno-nuss-roy) | Backblaze, syno-coeuve | `kopia-main` in `<namespace>/kopiur.yaml` |
 | NAS folders (seafile, s3, music) | `kopia-nas` (Backblaze) | syno-coeuve | `kopia-nas` in `appl-seafile/`, `appl-s3/`, `appl-n8r/kopiur.yaml` |
-| immich | `immich-backup` (Backblaze, own repo) | syno-coeuve | `appl-n8r/immich/kopiur.yaml` |
+| immich | `immich-backup` (Backblaze, own repo) | syno-coeuve | `appl-n8r/immich/kopiur.yaml`, replication in `immich.yaml` |
 | Postgres, MariaDB (hourly SQL dumps) | `kopia-main` | Backblaze, syno-coeuve | `appl-postgres/`, `appl-mariadb/kopiur.yaml` |
 | fw-laptop (the laptop's own kopia repo) | `fw-laptop` (syno-nuss-roy, read-only) | syno-coeuve | `fw-laptop.yaml` |
 

@@ -1,4 +1,5 @@
-# kopiur: immich — per-app repo, folder-level NFS sources, NAS replication.
+# kopiur: immich — per-app repo, folder-level NFS sources. Replicated to
+# coeuve by infra/kopiur/immich.yaml.
 #
 # Repo layout: primary on Backblaze S3 (cloud-first), replicated to syno-coeuve
 # (WebDAV). 3-2-1: live data on nuss-roy NFS / backup in the cloud / mirror on
@@ -15,7 +16,6 @@
 # Secrets (OpenBao -> ExternalSecret):
 #   kopiur-repo-password    - k8s/appl-kopiur/kopia: KOPIA_PASSWORD (shared across all kopiur repos)
 #   kopiur-backblaze-s3     - primary backend creds (remap KOPIA_S3_* -> AWS_*)
-#   kopiur-webdav-coeuve    - replication destination creds (remap USER/PASS -> USERNAME/PASSWORD)
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -33,28 +33,6 @@ spec:
   dataFrom:
     - extract:
         key: k8s/appl-kopiur/kopia
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: kopiur-webdav-coeuve
-  namespace: appl-n8r
-spec:
-  refreshInterval: 1h
-  secretStoreRef:
-    name: openbao
-    kind: ClusterSecretStore
-  target:
-    name: kopiur-webdav-coeuve
-    creationPolicy: Owner
-    template:
-      type: Opaque
-      data:
-        KOPIA_WEBDAV_USERNAME: "{{ .KOPIA_WEBDAV_USER }}"
-        KOPIA_WEBDAV_PASSWORD: "{{ .KOPIA_WEBDAV_PASS }}"
-  dataFrom:
-    - extract:
-        key: k8s/appl-kopia-repl/webdav-syno-coeuve
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -184,25 +162,3 @@ spec:
   schedule:
     cron: "H 3 * * *"
     jitter: 1h
----
-apiVersion: kopiur.home-operations.com/v1alpha1
-kind: RepositoryReplication
-metadata:
-  name: immich-backup-to-coeuve
-  namespace: appl-n8r
-spec:
-  sourceRef:
-    kind: Repository
-    name: immich-backup
-  destination:
-    webDav:
-      # <WEBDAV_BASE>/kopiur/<app>
-      url: https://syno-coeuve.n8r.ch:5006/backup/kopiur/immich
-      auth:
-        secretRef:
-          name: kopiur-webdav-coeuve
-  schedule:
-    cron: "0 6 * * *"
-    jitter: 1h
-  sync:
-    parallel: 8

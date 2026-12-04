@@ -1,0 +1,27 @@
+# immich-backup (Repository in appl-n8r, see workloads/appl-n8r/immich/kopiur.yaml)
+# -> syno-coeuve. Lives here, not in appl-n8r: its per-run cache PVC is
+# unlabelled, and a long run (first seed) would get picked up by appl-n8r's
+# nightly kopia-main backup.
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: RepositoryReplication
+metadata:
+  name: immich-backup-to-coeuve
+  namespace: appl-kopiur
+spec:
+  sourceRef:
+    kind: Repository
+    name: immich-backup
+    namespace: appl-n8r
+  destination:
+    webDav:
+      # <WEBDAV_BASE>/kopiur/<app>
+      url: https://syno-coeuve.n8r.ch:5006/backup/kopiur/immich
+      auth:
+        secretRef:
+          name: kopiur-webdav-coeuve
+  schedule:
+    cron: "0 6 * * *"
+    jitter: 1h
+  sync:
+    parallel: 8

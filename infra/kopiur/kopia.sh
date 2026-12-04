@@ -48,9 +48,10 @@ connect() {
     ns=$(echo "$obj" | jq -r '.metadata.namespace // ""')
     # a replication target shares its source's password
     repo=$(echo "$all" | jq --argjson o "$obj" '
-        if $o.spec.sourceRef then [.items[] | select(.kind == $o.spec.sourceRef.kind
+        if $o.spec.sourceRef then [.items[] | select(.kind == ($o.spec.sourceRef.kind // "Repository")
             and .metadata.name == $o.spec.sourceRef.name
-            and (.kind == "ClusterRepository" or .metadata.namespace == $o.metadata.namespace))][0]
+            and (.kind == "ClusterRepository"
+                or .metadata.namespace == ($o.spec.sourceRef.namespace // $o.metadata.namespace)))][0]
         else $o end')
     backend=$(echo "$obj" | jq '.spec.backend // .spec.destination')
     type=$(echo "$backend" | jq -r 'del(.[].auth) | keys[0]')
@@ -58,7 +59,7 @@ connect() {
     pw=$(echo "$repo" | jq -r .spec.encryption.passwordSecretRef)
     creds=$(echo "$backend" | jq -r '.[].auth.secretRef')
     # plain assignments, so set -e catches a failed lookup
-    env_pw=$(bao_env "$(echo "$pw" | jq -r --arg ns "$ns" '.namespace // $ns')" \
+    env_pw=$(bao_env "$(echo "$pw" | jq -r --arg ns "$(echo "$repo" | jq -r '.metadata.namespace // ""')" '.namespace // $ns')" \
         "$(echo "$pw" | jq -r .name)" "$(echo "$pw" | jq -r .key)")
     env_creds=$(bao_env "$(echo "$creds" | jq -r --arg ns "$ns" '.namespace // $ns')" \
         "$(echo "$creds" | jq -r .name)")

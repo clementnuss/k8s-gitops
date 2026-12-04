@@ -32,10 +32,6 @@ Things to look at later. Tick and delete when done.
 - [ ] **Released app-data PVs** (Retain): `appl-rustdesk/rustdesk`,
       `appl-forgejo/gitea-shared-storage`, `appl-bandito/bandito-data`. Likely
       copies from recreated PVCs: inspect, then delete PV + Longhorn volume.
-- [ ] **Persistent kopiur caches** (`kopiur-cache-immich-backup`, 3×
-      `kopiur-cache-kopia-nas`) stay on `longhorn-2-replicas`: a reset would
-      move them to `longhorn-cache` (1 replica) but costs one cold run (~14 min
-      for immich). Optional; a reset leaves a Released PV (Retain) to delete.
 
 ## Cleanup
 
@@ -83,3 +79,9 @@ Things to look at later. Tick and delete when done.
       ingress/oauth2-proxy and Dex. Check it works without pocket-id
       (pocket-id's `ENCRYPTION_KEY` lives in OpenBao: restoring one needs the
       other).
+
+## New apps
+
+- [ ] **[delistd](https://github.com/drumandbytes/delistd)**: self-hosted data
+      broker removal (GDPR/CCPA requests sent from your own mailbox, web UI,
+      scheduler). Image `ghcr.io/drumandbytes/delistd`.
