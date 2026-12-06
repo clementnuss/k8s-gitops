@@ -329,7 +329,41 @@ bao operator raft snapshot save openbao-$(date +%Y%m%d-%H%M).snap
 ### Restore from snapshot
 
 Restore needs a running, unsealed server and a root token (the
-`bao-snapshot` role can only read). Not yet exercised.
+`bao-snapshot` role can only read).
+
+#### Restore drill
+
+[`restore-drill.sh`](restore-drill.sh) restores a snapshot from kopiur into a
+throwaway local podman container. It unseals the container with the
+production unseal key and checks that the secrets DR depends on are there
+(kopia password and backends, talos config). It doesn't touch the cluster.
+Last run: 2026-12-06, passed.
+
+```bash
+infra/appl-openbao/restore-drill.sh                 # latest snapshot from kopia-main
+infra/appl-openbao/restore-drill.sh -r kopia-main-to-backblaze   # if the NAS is down
+infra/appl-openbao/restore-drill.sh -k              # keep the container to look around
+```
+
+- It asks for the unseal key at a hidden prompt (or reads
+  `$OPENBAO_UNSEAL_KEY`). The root token is generated from the unseal key, so
+  the drill also shows that the unseal key alone is enough to recover.
+- Same image tag as `openbao.yaml`, and the same raft `node_id`.
+- With `-k`, clean up afterwards: the volume holds the production data.
+  `podman rm -f openbao-drill && podman volume rm openbao-drill`
+
+What the drill showed:
+
+- A fresh single-node cluster takes the snapshot with `restore -force`. After
+  a restart, it unseals with the **original** key only.
+- `bao operator generate-root` calls `sys/generate-root-token`, which needs a
+  token. The unauthenticated `sys/generate-root` API still works (see the
+  script).
+- The bao CLI falls back to `~/.openbao-token`, and unauthenticated endpoints
+  return 403 when they get a token they don't know. Unset it, or point
+  `BAO_CONFIG_PATH` at an empty token helper.
+
+#### In the cluster
 
 ```bash
 # 1. Get openbao.snap out of kopia-main: `kubectl kopiur browse`, or plain
