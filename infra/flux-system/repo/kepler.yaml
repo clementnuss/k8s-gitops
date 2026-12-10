@@ -1,0 +1,10 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: kepler
+  namespace: flux-system
+spec:
+  type: oci
+  interval: 10m
+  url: oci://quay.io/sustainable_computing_io/charts

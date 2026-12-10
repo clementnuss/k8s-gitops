@@ -1,0 +1,16 @@
+---
+# the chart's `annotations` value lands on both pods and service, which would double-scrape
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: kepler
+  namespace: metrics
+spec:
+  namespaceSelector:
+    matchNames: [monitoring]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kepler
+  endpoints:
+    - port: http
+      interval: 30s
