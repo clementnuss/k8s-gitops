@@ -26,3 +26,10 @@ spec:
     config:
       log:
         level: info
+      monitor:
+        # each refresh walks all of /proc; matches the 30s scrape
+        interval: 30s
+      exporter:
+        prometheus:
+          debugCollectors: []
+          metricsLevel: [node, container, pod]
