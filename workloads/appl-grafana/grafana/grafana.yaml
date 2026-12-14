@@ -42,6 +42,21 @@ spec:
     plugins:
       - victoriametrics-logs-datasource
 
+    # other datasources are managed in the UI
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        datasources:
+          - name: VMAlertmanager
+            uid: vmalertmanager
+            type: alertmanager
+            url: http://vmalertmanager-alertmanager.metrics.svc:9093
+            access: proxy
+            jsonData:
+              implementation: prometheus
+              # vmalert notifies it, not Grafana
+              handleGrafanaManagedAlerts: false
+
     deploymentStrategy:
       type: RollingUpdate
       rollingUpdate:
