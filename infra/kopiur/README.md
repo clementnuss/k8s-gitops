@@ -8,6 +8,9 @@
 | Postgres, MariaDB (hourly SQL dumps) | `kopia-main` | Backblaze, syno-coeuve | `appl-postgres/`, `appl-mariadb/kopiur.yaml` |
 | fw-laptop (the laptop's own kopia repo) | `fw-laptop` (syno-nuss-roy, read-only) | syno-coeuve | `fw-laptop.yaml` |
 
+Metrics: scraped via [`vmservicescrape.yaml`](vmservicescrape.yaml). Alerts (Telegram, via vmalert +
+VMAlertmanager): `workloads/metrics/alerting/kopiur-rules.yaml`.
+
 Database PVCs are skipped (or not in a backed-up namespace): file copies of a
 live DB aren't reliable. The dumps use `stream` sources, which need the
 `kopiur.home-operations.com/stream-exec-movers: "true"` namespace annotation.

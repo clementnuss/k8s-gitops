@@ -1,0 +1,48 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlertmanager
+metadata:
+  name: alertmanager
+  namespace: metrics
+spec:
+  replicaCount: 1
+  configSecret: alertmanager-config
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+---
+# OpenBao k8s/metrics/alertmanager-telegram: bot_token, chat_id
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-config
+  namespace: metrics
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao
+    kind: ClusterSecretStore
+  target:
+    name: alertmanager-config
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        alertmanager.yaml: |
+          route:
+            receiver: telegram
+            group_by: [alertname, namespace, policy, name]
+            group_wait: 1m
+            group_interval: 10m
+            repeat_interval: 24h
+          receivers:
+            - name: telegram
+              telegram_configs:
+                - bot_token: "{{ .bot_token }}"
+                  chat_id: {{ .chat_id }}
+                  send_resolved: true
+  dataFrom:
+    - extract:
+        key: k8s/metrics/alertmanager-telegram-n8r

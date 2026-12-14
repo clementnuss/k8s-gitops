@@ -80,6 +80,15 @@ Things to look at later. Tick and delete when done.
       (pocket-id's `ENCRYPTION_KEY` lives in OpenBao: restoring one needs the
       other).
 
+## Alerting
+
+- [ ] **Telegram secret**: create OpenBao `k8s/metrics/alertmanager-telegram`
+      with `bot_token` and `chat_id` (numeric), or VMAlertmanager has no config.
+- [ ] **Grafana alerts → vmalert**: move the remaining Grafana alert rules
+      (ingress/cluster-down ones included) to VMRules, then disable
+      `unified_alerting` in Grafana. Keep one alert that fires from outside the
+      cluster: vmalert can't report its own cluster's death.
+
 ## New apps
 
 - [ ] **[delistd](https://github.com/drumandbytes/delistd)**: self-hosted data

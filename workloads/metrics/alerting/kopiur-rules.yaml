@@ -1,0 +1,85 @@
+# Adapted from the kopiur chart's PrometheusRule (monitoring.prometheusRule),
+# which needs the prometheus-operator CRDs we don't run.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kopiur
+  namespace: metrics
+spec:
+  groups:
+    - name: kopiur
+      rules:
+        - alert: KopiurBackupStale
+          # 2nd branch: a policy that never succeeded, or whose successes were all pruned
+          expr: >-
+            (time() - kopiur_policy_last_backup_success_timestamp_seconds > 26 * 3600)
+            or
+            (
+              label_replace(kopiur_snapshot_consecutive_failures, "policy", "$1", "name", "(.*)") > 0
+              unless on (namespace, policy) kopiur_policy_last_backup_success_timestamp_seconds
+            )
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful backup for {{ $labels.namespace }}/{{ $labels.policy }} in 26h"
+
+        - alert: KopiurLastBackupFailed
+          expr: min by (namespace, policy) (kopiur_snapshotpolicy_last_backup_success) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Latest backup for {{ $labels.namespace }}/{{ $labels.policy }} failed"
+            description: "Resolves once a newer backup succeeds."
+
+        - alert: KopiurBackupConsecutiveFailures
+          expr: kopiur_snapshot_consecutive_failures >= 3
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $value }} consecutive backup failures for {{ $labels.namespace }}/{{ $labels.name }}"
+
+        - alert: KopiurRepositoryNotReady
+          expr: max by (kind, namespace, name, phase) (kopiur_resource_phase{kind=~"Repository|ClusterRepository", phase=~"Degraded|Failed"}) == 1
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.kind }} {{ $labels.namespace }}/{{ $labels.name }} is {{ $labels.phase }}"
+            description: "Backups to it don't run. Check its Ready and BackendReachable conditions."
+
+        - alert: KopiurRepositoryBreakerOpen
+          expr: max by (kind, namespace, name, reason) (kopiur_repository_breaker_open) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Circuit breaker open ({{ $labels.reason }}) for {{ $labels.kind }} {{ $labels.namespace }}/{{ $labels.name }}"
+            description: "Backups, maintenance and replication to it are paused; snapshots wait as Pending."
+
+        - alert: KopiurReplicationFailed
+          # no per-replication label: check `kubectl -n appl-kopiur get repositoryreplications`
+          expr: sum by (kind, outcome) (increase(kopiur_replication_runs_total{outcome!="succeeded"}[1d])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value }} {{ $labels.kind }} run(s) ended {{ $labels.outcome }} in the last day"
+
+        - alert: KopiurRestoreFailed
+          expr: max by (namespace, name) (kopiur_resource_phase{kind="Restore", phase="Failed"}) == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Restore {{ $labels.namespace }}/{{ $labels.name }} failed"
+
+        - alert: KopiurControllerDown
+          expr: absent(up{job=~".*kopiur.*"} == 1)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "kopiur controller metrics are not being scraped"
+            description: "Without them every other kopiur alert stays silent."

@@ -1,0 +1,24 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlert
+metadata:
+  name: vmalert
+  namespace: metrics
+spec:
+  replicaCount: 1
+  selectAllByDefault: true
+  evaluationInterval: 1m
+  datasource:
+    url: http://vmselect-vmcluster-short-term.metrics.svc:8481/select/0/prometheus
+  # alert state survives restarts
+  remoteWrite:
+    url: http://vminsert-vmcluster-short-term.metrics.svc:8480/insert/0/prometheus
+  remoteRead:
+    url: http://vmselect-vmcluster-short-term.metrics.svc:8481/select/0/prometheus
+  notifier:
+    url: http://vmalertmanager-alertmanager.metrics.svc:9093
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
