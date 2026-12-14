@@ -9,6 +9,8 @@ spec:
     replicaCount: 1
     extraArgs:
       storageNode: vmselect-vmcluster-short-term.metrics:8401,vmselect-vmcluster-long-term.metrics:8401
+      # lets Grafana's alerting UI list vmalert's rules
+      vmalert.proxyURL: http://vmalert-vmalert.metrics.svc:8080
 
     cacheMountPath: "/select-cache"
     storage:

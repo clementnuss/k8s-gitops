@@ -6,6 +6,9 @@ metadata:
 spec:
   replicaCount: 1
   configSecret: alertmanager-config
+  templates:
+    - name: alertmanager-templates
+      key: telegram.tmpl
   resources:
     requests:
       cpu: 20m
@@ -33,7 +36,7 @@ spec:
         alertmanager.yaml: |
           route:
             receiver: telegram
-            group_by: [alertname, namespace, policy, name]
+            group_by: [alertname]
             group_wait: 1m
             group_interval: 10m
             repeat_interval: 24h
@@ -43,6 +46,25 @@ spec:
                 - bot_token: "{{ .bot_token }}"
                   chat_id: {{ .chat_id }}
                   send_resolved: true
+                  message: '{{ `{{ template "telegram.n8r" . }}` }}'
   dataFrom:
     - extract:
         key: k8s/metrics/alertmanager-telegram-n8r
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-templates
+  namespace: metrics
+data:
+  # parse_mode HTML: annotations are escaped, 📈 links to Grafana Explore
+  telegram.tmpl: |
+    {{ define "telegram.n8r" -}}
+    {{ if .Alerts.Firing }}🔥{{ else }}✅{{ end }} <b>{{ .CommonLabels.alertname }}</b>
+    {{ range .Alerts.Firing -}}
+    • {{ .Annotations.summary | html }} <a href="{{ .GeneratorURL | html }}">📈</a>
+    {{ end -}}
+    {{ range .Alerts.Resolved -}}
+    ✅ <s>{{ .Annotations.summary | html }}</s>
+    {{ end -}}
+    {{ end }}
