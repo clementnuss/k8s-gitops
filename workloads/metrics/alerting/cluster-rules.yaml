@@ -1,0 +1,56 @@
+# Migrated from Grafana unified alerting (folder K8s, group n8r.ch).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: cluster
+  namespace: metrics
+spec:
+  groups:
+    - name: cluster
+      rules:
+        - alert: VMIngestionRateLow
+          # `or vector(0)`: no data fires too
+          expr: (sum(rate(vm_rows_inserted_total{job="vminsert-vmcluster-short-term", type!="opentelemetry"}[5m])) or vector(0)) < 5000
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Ingestion into vmcluster-short-term is {{ $value | humanize }} samples/s (< 5k)"
+
+        - alert: VMIngestionRateHigh
+          expr: sum(rate(vm_rows_inserted_total{job="vminsert-vmcluster-short-term", type!="opentelemetry"}[5m])) > 50000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Ingestion into vmcluster-short-term is {{ $value | humanize }} samples/s (> 50k)"
+
+        - alert: PersistentVolumeFillingUp
+          expr: >-
+            sum by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes)
+            / sum by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes)
+            > 0.7
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | humanizePercentage }} full"
+
+        - alert: DNSLookupErrors
+          expr: >-
+            sum by (dns_server) (rate(hostlookuper_dns_errors_total{dns_server=~"udp://.*"}[5m]))
+            / sum by (dns_server) (rate(hostlookuper_dns_lookup_total{dns_server=~"udp://.*"}[5m]))
+            * 100 > 15
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value | printf \"%.0f\" }}% of DNS lookups to {{ $labels.dns_server }} fail"
+
+        - alert: UPSOnBattery
+          expr: ups_battery_charge <= 90
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "UPS {{ $labels.ups }} battery at {{ $value }}%"
