@@ -30,6 +30,10 @@ spec:
     defaultSettings:
       # longhorn-cache volumes have 1 replica: the default policy blocks drains on detached ones forever
       nodeDrainPolicy: allow-if-replica-is-stopped
+      # rebuilds share the NVMe with etcd: 3 in parallel pushed etcd fsync p99 to seconds
+      concurrentReplicaRebuildPerNodeLimit: 2
+      replicaAutoBalance: disabled
+      replicaReplenishmentWaitInterval: 1200
 
     ingress:
       enabled: true
