@@ -27,6 +27,10 @@ spec:
     longhornUI:
       replicas: 1
 
+    defaultSettings:
+      # longhorn-cache volumes have 1 replica: the default policy blocks drains on detached ones forever
+      nodeDrainPolicy: allow-if-replica-is-stopped
+
     ingress:
       enabled: true
       ingressClassName: traefik
