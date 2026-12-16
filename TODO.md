@@ -23,12 +23,9 @@ Things to look at later. Tick and delete when done.
 
 ## Storage (Longhorn)
 
-- [ ] **Drop 3-replica volumes**: patch the 10 live `longhorn-3-replicas`
-      volumes to 2 (`kubectl -n longhorn-system patch volumes.longhorn.io <pv>
-      --type merge -p '{"spec":{"numberOfReplicas":2}}'`, online). Then point
-      CNPG/MariaDB manifests at `longhorn-2-replicas`; openbao, vmstorage, emqx,
-      invoiceninja-public keep the name (immutable StatefulSet/Helm PVC
-      fields). Delete the class once nothing references it.
+- [ ] **Drop the `longhorn-3-replicas` name**: it creates 2 replicas now.
+      MariaDB (operator: field immutable), openbao, vmstorage, emqx and
+      invoiceninja-public still reference it: delete the class once nothing does.
 - [ ] **Released app-data PVs** (Retain): `appl-rustdesk/rustdesk`,
       `appl-forgejo/gitea-shared-storage`, `appl-bandito/bandito-data`. Likely
       copies from recreated PVCs: inspect, then delete PV + Longhorn volume.
@@ -84,10 +81,10 @@ Things to look at later. Tick and delete when done.
 
 - [ ] **Telegram secret**: create OpenBao `k8s/metrics/alertmanager-telegram`
       with `bot_token` and `chat_id` (numeric), or VMAlertmanager has no config.
-- [ ] **Grafana alerts → vmalert**: move the remaining Grafana alert rules
-      (ingress/cluster-down ones included) to VMRules, then disable
-      `unified_alerting` in Grafana. Keep one alert that fires from outside the
-      cluster: vmalert can't report its own cluster's death.
+- [ ] **Retire Grafana alerting**: its 4 rules now live in
+      `workloads/metrics/alerting/cluster-rules.yaml`. Once Telegram delivers,
+      delete them in Grafana and set `unified_alerting.enabled: false` (drop
+      the HA settings and port 9094 with it).
 
 ## New apps
 

@@ -30,12 +30,14 @@ spec:
     defaultSettings:
       # longhorn-cache volumes have 1 replica: the default policy blocks drains on detached ones forever
       nodeDrainPolicy: allow-if-replica-is-stopped
-      # rebuilds share the NVMe with etcd: 3 in parallel pushed etcd fsync p99 to seconds
-      concurrentReplicaRebuildPerNodeLimit: 2
+      # rebuilds share the system disk with etcd: 3 in parallel pushed etcd fsync p99 to seconds
+      concurrentReplicaRebuildPerNodeLimit: 1
       replicaAutoBalance: disabled
       replicaReplenishmentWaitInterval: 1200
       # orphaned engine processes keep the instance-manager PDB, blocking drains
       orphanResourceAutoDeletion: replica-data;instance
+      # disks only on nodes labelled node.longhorn.io/create-default-disk=true (Talos control-plane patch)
+      createDefaultDiskLabeledNodes: true
 
     ingress:
       enabled: true

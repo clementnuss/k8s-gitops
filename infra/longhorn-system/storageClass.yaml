@@ -28,7 +28,8 @@ reclaimPolicy: Retain
 volumeBindingMode: Immediate
 parameters:
   dataLocality: "disabled"
-  numberOfReplicas: "3"
+  # name kept: immutable PVC references (MariaDB, openbao, vmstorage, …); 2 replicas are enough
+  numberOfReplicas: "2"
   fromBackup: ""
   fsType: "ext4"
 ---
