@@ -7,3 +7,5 @@ config:
     # 85/80 left nodes at ~78%: Longhorn DiskPressure, kubelet idle)
     imageGCHighThresholdPercent: 60
     imageGCLowThresholdPercent: 50
+    # thresholds count Longhorn data too, so old app versions piled up (136 GB on node-04)
+    imageMaximumGCAge: 168h

@@ -38,6 +38,8 @@ spec:
       orphanResourceAutoDeletion: replica-data;instance
       # disks only on nodes labelled node.longhorn.io/create-default-disk=true (Talos control-plane patch)
       createDefaultDiskLabeledNodes: true
+      # schedule on nominal sizes x2: replicas use ~40% of them; storageMinimalAvailablePercentage (25%) still guards real usage
+      storageOverProvisioningPercentage: 200
 
     ingress:
       enabled: true

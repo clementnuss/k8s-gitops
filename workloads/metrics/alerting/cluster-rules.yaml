@@ -36,6 +36,20 @@ spec:
           annotations:
             summary: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | humanizePercentage }} full"
 
+        - alert: NodeDiskFillingUp
+          # /var holds Longhorn replicas, overprovisioned at 200%: warn before the
+          # 25% minimal-available floor (Longhorn stops scheduling) is reached
+          expr: >-
+            max by (kubernetes_node) (
+              1 - node_filesystem_avail_bytes{mountpoint="/var"}
+              / node_filesystem_size_bytes{mountpoint="/var"}
+            ) > 0.7
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "/var on {{ $labels.kubernetes_node }} is {{ $value | humanizePercentage }} full"
+
         - alert: DNSLookupErrors
           expr: >-
             sum by (dns_server) (rate(hostlookuper_dns_errors_total{dns_server=~"udp://.*"}[5m]))
