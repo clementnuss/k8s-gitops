@@ -6,6 +6,8 @@ metadata:
   namespace: appl-postgres
 spec:
   instances: 1
+  # single instance: the primary PDB (minAvailable 1) would block every node drain
+  enablePDB: false
 
   # Disable superuser access for security (use app users instead)
   enableSuperuserAccess: false

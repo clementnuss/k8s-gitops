@@ -12,6 +12,8 @@ spec:
     labels:
       backup.n8r.ch/skip: "true"
   instances: 1
+  # single instance: the primary PDB (minAvailable 1) would block every node drain
+  enablePDB: false
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.3-1.1.1
   enableSuperuserAccess: true
 
