@@ -14,6 +14,8 @@ spec:
   instances: 1
   # single instance: the primary PDB (minAvailable 1) would block every node drain
   enablePDB: false
+  # pooled clients never disconnect, so a smart shutdown always waits the full timeout (default 180s)
+  smartShutdownTimeout: 10
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.3-1.1.1
   enableSuperuserAccess: true
 
