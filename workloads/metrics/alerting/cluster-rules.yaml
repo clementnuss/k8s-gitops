@@ -29,7 +29,7 @@ spec:
           expr: >-
             sum by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes)
             / sum by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes)
-            > 0.7
+            > 0.8
           for: 5m
           labels:
             severity: warning
