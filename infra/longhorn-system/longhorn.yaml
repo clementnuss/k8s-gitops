@@ -34,6 +34,8 @@ spec:
       concurrentReplicaRebuildPerNodeLimit: 2
       replicaAutoBalance: disabled
       replicaReplenishmentWaitInterval: 1200
+      # orphaned engine processes keep the instance-manager PDB, blocking drains
+      orphanResourceAutoDeletion: replica-data;instance
 
     ingress:
       enabled: true
