@@ -13,7 +13,7 @@ nodes:
     role: control-plane
   - host: talos-node-03
     ip: 192.168.63.141
-    role: control-plane
+    role: worker
     data:
       diskType: ssd # SATA: the NVMe slot causes halts
   - host: talos-node-04
