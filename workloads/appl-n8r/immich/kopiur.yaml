@@ -138,11 +138,12 @@ spec:
       - ".snapshot"
       - "/thumbs"
       - "/encoded-video"
-  # weekly integrity check (kopia snapshot verify), reads 5% of files in full
+  # monthly integrity check, first Sunday (kopia snapshot verify): reads 5% of files in full.
+  # One canary per repository: each verify lists the whole repo.
   verification:
     quick:
       schedule:
-        cron: "H 5 * * 0"
+        cron: "H 5 * * 0#1"
         timezone: Europe/Zurich
         jitter: 1h
     verifyFilesPercent: 5

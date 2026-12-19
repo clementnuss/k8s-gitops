@@ -21,6 +21,13 @@ its own namespace), so every namespace carries its own identical
 `kopiur.yaml`. Some live in the private-k8s-workloads repo (ajoverts,
 composteuse, ferme-roy, zaco).
 
+## Verification
+
+Monthly (first Sunday), on one canary policy per repo: `openbao-raft`
+(kopia-main), `appl-seafile/kopia-nas`, `immich-backup`. Each verify lists the
+whole repo (~10 min on kopia-main over WebDAV) and races with hourly dumps, so
+adding it to every policy multiplies the cost for little extra coverage.
+
 ## Adding a namespace
 
 1. Copy any `workloads/appl-*/kopiur.yaml`, change the two `namespace:` fields.
