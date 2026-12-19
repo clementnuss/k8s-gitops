@@ -30,7 +30,9 @@ spec:
             sum by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes)
             / sum by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes)
             > 0.8
-          for: 5m
+          for: 30m
+          # vmstorage merges push usage back and forth across 80%
+          keep_firing_for: 2h
           labels:
             severity: warning
           annotations:

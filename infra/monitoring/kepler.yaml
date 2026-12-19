@@ -29,3 +29,7 @@ spec:
       monitor:
         # each refresh walks all of /proc; matches the 30s scrape
         interval: 30s
+      exporter:
+        prometheus:
+          # process/vm series churn with every PID: ~170k new series a day
+          metricsLevel: [node, container, pod]
