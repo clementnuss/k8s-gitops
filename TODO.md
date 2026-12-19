@@ -7,9 +7,6 @@ Things to look at later. Tick and delete when done.
 - [ ] **Restore test**: start with pocket-id (small, critical, SQLite). Then
       consider kopiur's `verification.deep` (scheduled restore of the latest
       snapshot into a throwaway volume) for the small, critical volumes.
-- [ ] **rustdesk** (`appl-rustdesk`): not backed up. It runs on the edge node
-      (OCI VPS, no CNI, hostNetwork only), where a regular mover pod can't run.
-      The PVC should hold the server keypair: losing it means re-keying clients.
 - [ ] **Replicas only grow**: `RepositoryReplication` syncs additively (no
       `sync.deleteExtra`), so blobs pruned by source maintenance stay on
       Backblaze/coeuve forever. `deleteExtra: true` makes exact mirrors, but

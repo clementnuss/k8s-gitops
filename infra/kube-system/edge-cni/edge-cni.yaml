@@ -1,0 +1,85 @@
+# Node-local CNI for edge nodes (no Cilium: too much memory, no need for the
+# overlay). Its only job is NetworkReady=true so the node reports Ready.
+# Non-hostNetwork pods get an isolated bridge with NAT egress, nothing more.
+# /etc/cni is a tmpfs on Talos: the init container rewrites it every boot.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edge-cni
+  namespace: kube-system
+data:
+  10-edge-bridge.conflist: |
+    {
+      "cniVersion": "1.0.0",
+      "name": "edge-bridge",
+      "plugins": [
+        {
+          "type": "bridge",
+          "bridge": "cni0",
+          "isGateway": true,
+          "ipMasq": true,
+          "ipam": {
+            "type": "host-local",
+            "ranges": [[{ "subnet": "10.254.0.0/24" }]],
+            "routes": [{ "dst": "0.0.0.0/0" }]
+          }
+        },
+        { "type": "portmap", "capabilities": { "portMappings": true } }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: edge-cni
+  namespace: kube-system
+  labels:
+    app: edge-cni
+spec:
+  selector:
+    matchLabels:
+      app: edge-cni
+  template:
+    metadata:
+      labels:
+        app: edge-cni
+    spec:
+      hostNetwork: true
+      priorityClassName: system-node-critical
+      nodeSelector:
+        n8r.ch/edge: ""
+      tolerations:
+        - operator: Exists
+      initContainers:
+        - name: install
+          image: busybox:1.37
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              cp /config/10-edge-bridge.conflist /host/etc/cni/net.d/.tmp
+              mv /host/etc/cni/net.d/.tmp /host/etc/cni/net.d/10-edge-bridge.conflist
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: cni-net-d
+              mountPath: /host/etc/cni/net.d
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10.1
+          resources:
+            requests:
+              cpu: 1m
+              memory: 4Mi
+            limits:
+              memory: 16Mi
+      volumes:
+        - name: config
+          configMap:
+            name: edge-cni
+        - name: cni-net-d
+          hostPath:
+            path: /etc/cni/net.d
+            type: DirectoryOrCreate

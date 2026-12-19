@@ -1,0 +1,54 @@
+# kopiur: tar of rustdesk's /root (keypair, sqlite DBs) -> kopia-main.
+# A stream source: the mover runs in the main cluster and execs into the pod
+# through the API server, so nothing runs on the edge node.
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: rustdesk-tar
+  namespace: appl-rustdesk
+spec:
+  repository:
+    kind: ClusterRepository
+    name: kopia-main
+  credentialProjection:
+    enabled: true
+  sources:
+    - stream:
+        # uncompressed so kopia dedups across nights; a few MB
+        fileName: rustdesk.tar
+        workloadExec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rustdesk
+              app.kubernetes.io/controller: rustdesk
+          container: hbbs
+          # no sqlite3 in the image: a live copy of db+wal, which sqlite replays on open
+          command:
+            - tar
+            - -C
+            - /root
+            - --exclude=./lost+found
+            - -cf
+            - "-"
+            - .
+          timeout: 5m
+  compression:
+    compressor: zstd
+  retention:
+    keepDaily: 14
+    keepWeekly: 4
+    keepMonthly: 6
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: rustdesk-tar-nightly
+  namespace: appl-rustdesk
+spec:
+  policyRef:
+    name: rustdesk-tar
+  schedule:
+    cron: "H 3 * * *"
+    timezone: Europe/Zurich
+    jitter: 30m
