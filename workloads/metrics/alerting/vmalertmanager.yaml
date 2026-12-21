@@ -57,14 +57,21 @@ metadata:
   name: alertmanager-templates
   namespace: metrics
 data:
-  # parse_mode HTML: annotations are escaped, 📈 links to Grafana Explore
+  # parse_mode HTML: annotations are escaped, 📈 links to Grafana Explore.
+  # Alertmanager rejects messages over 4096 chars, hrefs included: one link
+  # per message (grouped by alertname, so the same rule) and at most 15 lines.
   telegram.tmpl: |
     {{ define "telegram.n8r" -}}
     {{ if .Alerts.Firing }}🔥{{ else }}✅{{ end }} <b>{{ .CommonLabels.alertname }}</b>
-    {{ range .Alerts.Firing -}}
-    • {{ .Annotations.summary | html }} <a href="{{ .GeneratorURL | html }}">📈</a>
+    {{- with index .Alerts 0 }} <a href="{{ .GeneratorURL | html }}">📈</a>{{ end }}
+    {{ range $i, $a := .Alerts.Firing -}}
+    {{ if lt $i 15 }}• {{ $a.Annotations.summary | html }}
+    {{ end }}{{ end -}}
+    {{ if gt (len .Alerts.Firing) 15 }}… {{ len .Alerts.Firing }} firing in total
     {{ end -}}
-    {{ range .Alerts.Resolved -}}
-    ✅ <s>{{ .Annotations.summary | html }}</s>
+    {{ range $i, $a := .Alerts.Resolved -}}
+    {{ if lt $i 15 }}✅ <s>{{ $a.Annotations.summary | html }}</s>
+    {{ end }}{{ end -}}
+    {{ if gt (len .Alerts.Resolved) 15 }}… {{ len .Alerts.Resolved }} resolved in total
     {{ end -}}
     {{ end }}
