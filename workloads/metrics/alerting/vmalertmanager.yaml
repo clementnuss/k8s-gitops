@@ -19,9 +19,6 @@ spec:
           app.kubernetes.io/name: vmalertmanager
           app.kubernetes.io/instance: alertmanager
   configSecret: alertmanager-config
-  # merges VMAlertmanagerConfigs from every namespace; each one only gets alerts
-  # whose `namespace` label matches its own namespace
-  selectAllByDefault: true
   templates:
     - name: alertmanager-templates
       key: telegram.tmpl
@@ -32,7 +29,7 @@ spec:
     limits:
       memory: 128Mi
 ---
-# OpenBao k8s/metrics/alertmanager-telegram-n8r: bot_token, chat_id
+# OpenBao k8s/metrics/alertmanager-telegram-{n8r,2900}: bot_token, chat_id
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -56,6 +53,10 @@ spec:
             group_wait: 1m
             group_interval: 10m
             repeat_interval: 24h
+            routes:
+              # tenant alerts come from that tenant's vmalert (private repo)
+              - receiver: tenant-2900
+                matchers: ['tenant="2900"']
           receivers:
             - name: telegram
               telegram_configs:
@@ -63,9 +64,24 @@ spec:
                   chat_id: {{ .chat_id }}
                   send_resolved: true
                   message: '{{ `{{ template "telegram.n8r" . }}` }}'
+            - name: tenant-2900
+              telegram_configs:
+                - bot_token: "{{ .tenant_2900_bot_token }}"
+                  chat_id: {{ .tenant_2900_chat_id }}
+                  send_resolved: true
+                  message: '{{ `{{ template "telegram.fr" . }}` }}'
   dataFrom:
     - extract:
         key: k8s/metrics/alertmanager-telegram-n8r
+  data:
+    - secretKey: tenant_2900_bot_token
+      remoteRef:
+        key: k8s/metrics/alertmanager-telegram-2900
+        property: bot_token
+    - secretKey: tenant_2900_chat_id
+      remoteRef:
+        key: k8s/metrics/alertmanager-telegram-2900
+        property: chat_id
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -89,5 +105,20 @@ data:
     {{ if lt $i 15 }}✅ <s>{{ $a.Annotations.summary | html }}</s>
     {{ end }}{{ end -}}
     {{ if gt (len .Alerts.Resolved) 15 }}… {{ len .Alerts.Resolved }} resolved in total
+    {{ end -}}
+    {{ end }}
+
+    {{ define "telegram.fr" -}}
+    {{ if .Alerts.Firing }}🔥{{ else }}✅{{ end }} <b>{{ or .CommonAnnotations.titre .CommonLabels.alertname | html }}</b>
+    {{- with index .Alerts 0 }}{{ with .Annotations.dashboard }} <a href="{{ . | html }}">📊</a>{{ end }}{{ end }}
+    {{ range $i, $a := .Alerts.Firing -}}
+    {{ if lt $i 15 }}• {{ $a.Annotations.summary | html }}
+    {{ end }}{{ end -}}
+    {{ if gt (len .Alerts.Firing) 15 }}… {{ len .Alerts.Firing }} alertes en cours au total
+    {{ end -}}
+    {{ range $i, $a := .Alerts.Resolved -}}
+    {{ if lt $i 15 }}✅ Résolu : <s>{{ $a.Annotations.summary | html }}</s>
+    {{ end }}{{ end -}}
+    {{ if gt (len .Alerts.Resolved) 15 }}… {{ len .Alerts.Resolved }} alertes résolues au total
     {{ end -}}
     {{ end }}
