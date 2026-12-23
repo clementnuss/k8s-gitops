@@ -3,8 +3,21 @@ kind: VMAlertmanager
 metadata:
   name: alertmanager
   namespace: metrics
+  labels:
+    notifier: vmalert
 spec:
-  replicaCount: 1
+  # replicas gossip silences and notification log on :9094 to dedup sends
+  replicaCount: 2
+  podDisruptionBudget:
+    maxUnavailable: 1
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: vmalertmanager
+          app.kubernetes.io/instance: alertmanager
   configSecret: alertmanager-config
   templates:
     - name: alertmanager-templates

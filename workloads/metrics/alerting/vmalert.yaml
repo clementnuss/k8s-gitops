@@ -6,6 +6,12 @@ metadata:
 spec:
   replicaCount: 1
   selectAllByDefault: true
+  # rules labelled with a tenant are evaluated by that tenant's vmalert
+  ruleNamespaceSelector: {}
+  ruleSelector:
+    matchExpressions:
+      - key: tenant
+        operator: DoesNotExist
   evaluationInterval: 1m
   datasource:
     url: http://vmselect-vmcluster-short-term.metrics.svc:8481/select/0/prometheus
@@ -18,8 +24,12 @@ spec:
     external.url: https://grafana.n8r.ch
     # alert links open the rule's query in Grafana Explore (datasource L44xy_74k = VictoriaMetrics)
     external.alert.source: 'explore?orgId=1&left={"datasource":"L44xy_74k","queries":[{"refId":"A","expr":{{ .Expr | jsonEscape | queryEscape }}}],"range":{"from":"now-6h","to":"now"}}'
+  # one notifier.url per pod: HA alertmanager needs every replica to get each alert
   notifier:
-    url: http://vmalertmanager-alertmanager.metrics.svc:9093
+    selector:
+      labelSelector:
+        matchLabels:
+          notifier: vmalert
   resources:
     requests:
       cpu: 50m
