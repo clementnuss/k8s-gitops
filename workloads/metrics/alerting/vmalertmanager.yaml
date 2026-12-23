@@ -19,6 +19,9 @@ spec:
           app.kubernetes.io/name: vmalertmanager
           app.kubernetes.io/instance: alertmanager
   configSecret: alertmanager-config
+  # merges VMAlertmanagerConfigs from every namespace; each one only gets alerts
+  # whose `namespace` label matches its own namespace
+  selectAllByDefault: true
   templates:
     - name: alertmanager-templates
       key: telegram.tmpl
@@ -29,7 +32,7 @@ spec:
     limits:
       memory: 128Mi
 ---
-# OpenBao k8s/metrics/alertmanager-telegram: bot_token, chat_id
+# OpenBao k8s/metrics/alertmanager-telegram-n8r: bot_token, chat_id
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
