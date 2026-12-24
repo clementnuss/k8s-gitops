@@ -1,4 +1,4 @@
-# kopiur: hourly raft snapshot of OpenBao -> kopia-main (replicated to
+# kopiur: hourly (8-20h) raft snapshot of OpenBao -> kopia-main (replicated to
 # Backblaze + coeuve). Execs into openbao-0, logs in with the pod's SA via the
 # bao-snapshot role (iac openbao/main.tf: read on sys/storage/raft/snapshot,
 # 5 min tokens) and streams the snapshot to stdout.
@@ -60,5 +60,5 @@ spec:
   policyRef:
     name: openbao-raft
   schedule:
-    cron: "H * * * *"
+    cron: "H 8-20 * * *"
     timezone: Europe/Zurich

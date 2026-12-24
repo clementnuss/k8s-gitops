@@ -1,4 +1,4 @@
-# kopiur: hourly mariadb-dump of all databases -> kopia-main (replicated to
+# kopiur: hourly (8-20h) mariadb-dump of all databases -> kopia-main (replicated to
 # Backblaze + coeuve). Needs the stream-exec-movers namespace annotation.
 ---
 apiVersion: kopiur.home-operations.com/v1alpha1
@@ -47,5 +47,5 @@ spec:
   policyRef:
     name: mariadb-dump
   schedule:
-    cron: "H * * * *"
+    cron: "H 8-20 * * *"
     timezone: Europe/Zurich

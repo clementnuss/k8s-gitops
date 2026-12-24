@@ -1,4 +1,4 @@
-# kopiur: hourly pg_dumpall of postgres-cnpg -> kopia-main (replicated to
+# kopiur: hourly (8-20h) pg_dumpall of postgres-cnpg -> kopia-main (replicated to
 # Backblaze + coeuve). Needs the stream-exec-movers namespace annotation.
 ---
 apiVersion: kopiur.home-operations.com/v1alpha1
@@ -42,5 +42,5 @@ spec:
   policyRef:
     name: postgres-dump
   schedule:
-    cron: "H * * * *"
+    cron: "H 8-20 * * *"
     timezone: Europe/Zurich
