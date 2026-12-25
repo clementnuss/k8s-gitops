@@ -10,7 +10,7 @@ spec:
     name: letsencrypt-prod
     kind: ClusterIssuer
   dnsNames:
-  - router.n8r.ch
+  - router.plan61.n8r.ch
   privateKey:
     algorithm: ECDSA
     size: 256
